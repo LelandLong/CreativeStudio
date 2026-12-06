@@ -10,6 +10,7 @@
 
 import type * as ai from "../ai.js";
 import type * as auth from "../auth.js";
+import type * as checks from "../checks.js";
 import type * as feedback from "../feedback.js";
 import type * as lib_audio from "../lib/audio.js";
 import type * as lib_choices from "../lib/choices.js";
@@ -33,6 +34,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   ai: typeof ai;
   auth: typeof auth;
+  checks: typeof checks;
   feedback: typeof feedback;
   "lib/audio": typeof lib_audio;
   "lib/choices": typeof lib_choices;

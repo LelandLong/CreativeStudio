@@ -58,3 +58,5 @@ One test song from the production server (`npx convex run --prod checks:singer`)
 - Charged as one song (8¢). How it *sounds* is for Leland and Diane.
 - The first five real attempts failed with Google's 429 "limit: 0 … on Free Tier": the key was
   in a project without billing. A new key under the billed CreativeStudio project fixed it.
+- **Leland's first listen (2026-12-05):** "amazing really. quality. wow." Diane's verdict comes
+  from her feedback cards.

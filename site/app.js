@@ -195,6 +195,11 @@ async function screenHome() {
     h("a", { class: "btn block", href: "#songs" }, songs.length ? `My songs (${songs.length})` : "My songs"),
     h("a", { class: "btn block", href: "#singers" }, "Choosing the singer"),
     h("a", { class: "btn block", href: "#welcome" }, "What this is, and your part in it"),
+    h("button", { class: "block", onclick: () => {
+      openSheet(h("h2", {}, "Send Leland a note"),
+        p("Anything at all: something that went wrong, an idea, a question.", "muted"),
+        noteBox("Your note", ""), h("button", { class: "block", onclick: closeSheet }, "Close"));
+    } }, "Send Leland a note"),
     songs.length ? h("h2", {}, "Latest") : null,
     songs.slice(0, 3).map(songRow),
     h("p", { class: "center" }, h("button", { class: "link small", onclick: () => confirmSheet(
@@ -516,7 +521,8 @@ function takeView(t, n, songId) {
     return box;
   }
   if (t.status === "failed") {
-    box.append(errorBox(t.error || "This one didn't work."));
+    box.append(errorBox(t.error || "This one didn't work."),
+      noteBox("Tell Leland what happened (optional)", "e.g. I tried three times and it kept failing", { songId, takeId: t._id }));
     return box;
   }
   const audio = h("audio", { controls: true, preload: "metadata", src: t.url });
@@ -585,6 +591,24 @@ function feedbackCard(t, songId) {
         draw();
       } }, "Change my answers"));
   } else draw();
+  return card;
+}
+
+// ----- a note to Leland, from anywhere -----
+
+function noteBox(title, hint, extra = {}) {
+  const card = h("div", { class: "card" });
+  const id = `note_${extra.takeId || extra.songId || "home"}`;
+  const box = h("textarea", { id, placeholder: hint });
+  const msg = h("div");
+  const send = h("button", { class: "block primary", onclick: async () => {
+    busy(send, "Sending…");
+    try {
+      await m("feedback:note", { text: box.value, ...extra });
+      card.replaceChildren(p("Sent. Leland will see it.", "ok"));
+    } catch (e) { unbusy(send); msg.replaceChildren(errorBox(e.message)); }
+  } }, "Send to Leland");
+  card.append(h("label", { for: id }, title), box, msg, send);
   return card;
 }
 

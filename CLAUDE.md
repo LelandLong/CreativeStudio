@@ -5,9 +5,10 @@ produces a full song with a human-sounding voice and instruments. It replaces a 
 charges about $40 per song (link only) and more for an MP3. First form: a website, like the TTC
 study guide and Chef's Kitchen. **Leland builds it on Diane's behalf; she is the user.**
 
-**Status (2026-12-05):** repo created and wired into crossfeed. **No code yet.** The design is
-being settled through a grilling session; its answers land in `docs/decisions.md` before any
-build starts.
+**Status (2026-12-05):** design settled (`docs/decisions.md`, rounds 1 to 4). The first version is
+built: Diane runs the song test inside the app, and her feedback cards decide what comes next.
+How it fits together, setup and commands: `README.md`. Process: the `feature-flow` skill, which
+starts every session by reading Diane's feedback.
 
 ## Facts to keep straight
 - **Claude writes words, not sound.** Lyrics, song structure and style prompts can come from

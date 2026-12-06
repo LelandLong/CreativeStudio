@@ -1,0 +1,116 @@
+// Drive the real page at phone size against a TEST deployment (FAKE_SERVICES=1).
+//   SITE=http://localhost:8090 PASSPHRASE=... OUT=/some/dir node scripts/e2e.mjs
+// Fails on any page error or a step that doesn't appear. Look at the screenshots: a pass
+// here says the flow works, not that it looks right.
+import { chromium, devices } from "playwright";
+import { mkdirSync } from "node:fs";
+
+const SITE = process.env.SITE;
+const PASS = process.env.PASSPHRASE;
+const OUT = process.env.OUT || "e2e-shots";
+if (!SITE || !PASS) throw new Error("Set SITE and PASSPHRASE");
+mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices["iPhone 13"], acceptDownloads: true });
+const page = await ctx.newPage();
+const errors = [];
+const hosts = new Set();
+page.on("request", (r) => hosts.add(new URL(r.url()).host));
+page.on("pageerror", (e) => errors.push(String(e)));
+page.on("dialog", (d) => { errors.push(`browser pop-up appeared: ${d.message()}`); d.dismiss(); });
+let n = 0;
+const shot = async (name) => page.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png`, fullPage: true });
+const tap = (text) => page.getByRole("button", { name: text, exact: true }).first().click();
+
+try {
+await page.goto(SITE);
+await page.getByLabel("Passphrase").fill("definitely wrong");
+await tap("Come in");
+await page.getByText("That isn't the passphrase").waitFor();
+await shot("login-wrong");
+
+await page.getByLabel("Passphrase").fill(PASS);
+await tap("Come in");
+await page.getByRole("heading", { name: "Welcome, Diane" }).waitFor();
+await shot("welcome");
+
+await page.getByRole("link", { name: "Make my first song" }).click();
+await page.getByRole("heading", { name: "Who is this song for?" }).waitFor();
+await tap("Next");
+await page.getByText("Please pick who it's for.").waitFor();
+await tap("A friend");
+await tap("Birthday");
+await shot("step1");
+await tap("Next");
+
+await page.getByLabel("Their name").fill("Rosa");
+await shot("step2");
+await tap("Next");
+
+await page.getByRole("heading", { name: /What makes Rosa so special/ }).waitFor();
+await tap("Always shows up");
+await page.getByLabel(/A word from the heart/).fill("You never once let me down");
+await shot("step3");
+await tap("Next");
+
+await page.getByRole("heading", { name: /The sound of Rosa's song/ }).waitFor();
+await shot("step4");
+await tap("Next");
+
+await page.getByRole("heading", { name: /Here's what we heard about Rosa/ }).waitFor();
+await shot("step5");
+await tap("Write my lyrics");
+
+await page.getByRole("heading", { name: /A Song for Rosa/ }).waitFor({ timeout: 60000 });
+await shot("lyrics");
+
+// Change one line with the writer.
+await page.locator(".lyrics .line").first().click();
+await tap("Warmer");
+await page.getByRole("button", { name: "Use this line" }).waitFor({ timeout: 30000 });
+await shot("line-suggestion");
+await tap("Use this line");
+await page.locator(".lyrics .line", { hasText: "(changed: warmer)" }).first().waitFor();
+
+await tap("Sing it");
+await page.locator("audio").first().waitFor({ state: "attached", timeout: 90000 });
+await page.getByText(/Length 0:0\d/).first().waitFor({ timeout: 15000 });
+await shot("sung");
+
+// Download works.
+const [dl] = await Promise.all([page.waitForEvent("download"), tap("Download")]);
+const file = await dl.path();
+if (!file) throw new Error("download produced no file");
+
+// Feedback card.
+await page.getByRole("button", { name: "4 stars" }).click();
+await tap("About right");
+await page.getByLabel(/What did you like/).fill("Test: the chorus");
+await tap("Send my thoughts");
+await page.getByText("Thank you. That's exactly what shapes").waitFor();
+await shot("feedback-sent");
+
+// Choosing the singer.
+await page.goto(`${SITE}/#singers`);
+await page.getByRole("heading", { name: "Choosing the singer" }).waitFor();
+await shot("singers");
+
+// Library.
+await page.goto(`${SITE}/#songs`);
+await page.getByRole("heading", { name: "My songs" }).waitFor();
+await shot("library");
+
+} catch (e) {
+  await shot("FAILED");
+  console.error("FAILED at:", e.message.split("\n")[0], "| page errors:", errors);
+  await browser.close();
+  process.exit(1);
+}
+await browser.close();
+if (errors.length) {
+  console.error("PAGE ERRORS:\n" + errors.join("\n"));
+  process.exit(1);
+}
+console.log(`PASS: ${n} screenshots in ${OUT}`);
+console.log("The page talked only to:", [...hosts].join(", "));

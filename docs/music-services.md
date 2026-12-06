@@ -17,3 +17,20 @@ All the official ones refuse "in the style of <named artist>"; describe genre, m
 
 **Shortlist:** Lyria 3.5 first (cheapest, official), ElevenLabs second (best licence). Decide by
 playing test songs to Diane.
+
+## Higgsfield (checked 2026-12-05): not usable for songs
+
+Public pages only. Answers the open point in decision 3.
+
+- **No song generator.** Higgsfield's audio tools are speech, voice change, dubbing, lip-sync and
+  background sound attached to video. Its own audio guide (2026-07-31) says "there's no dedicated
+  music or sound-effects generator working independently of dialogue yet."
+  (`https://higgsfield.ai/blog/higgsfield-audio`)
+- **One unknown:** Seed Audio 1.5 (added November 2026) can put music inside a "sound scene" and
+  outputs MP3, but nothing public says it sings supplied lyrics. The pages were only partly read.
+- **The subscription does not cover the API.** "A plan on higgsfield.ai neither grants API access
+  nor changes API pricing." The API has its own dollar balance and is described as image and video.
+  (`https://higgsfield.ai/blog/higgsfield-api`)
+- **Plan credits can be spent by a program** only through Higgsfield's MCP connector and CLI, and
+  those list no song generation either.
+- **Scripting the consumer web app is against its terms** (`https://higgsfield.ai/terms`, 5.2).

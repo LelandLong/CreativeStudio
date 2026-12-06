@@ -114,7 +114,7 @@ export const rewriteLine = internalAction({
 });
 
 /** Ask Lyria to sing. Raw HTTP: Google's documented REST call for lyria-3.5. */
-async function askLyria(prompt: string): Promise<{ bytes: Uint8Array; mime: string }> {
+export async function askLyria(prompt: string): Promise<{ bytes: Uint8Array; mime: string }> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not set");
   const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {

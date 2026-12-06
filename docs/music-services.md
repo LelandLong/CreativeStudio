@@ -48,3 +48,13 @@ ai.google.dev addresses redirect there).
 - MP3 by default (WAV possible), 44.1 kHz stereo, returned in the same call as base64. Every song
   carries a SynthID watermark. Artist-voice and copyrighted-lyric prompts are blocked.
 - The response reports no cost, so the app counts its own successful calls.
+
+## Lyria 3.5 measured (2026-12-05, first real song)
+One test song from the production server (`npx convex run --prod checks:singer`), asked for
+"a 3-minute acoustic pop song" with two verses and two choruses:
+- **Length 3:02** (182.5 s by `afinfo`), so the "couple of minutes" worry did not show here.
+- MP3, 192 kbps, 44.1 kHz stereo, **4.4 MB**. At that size 1 GB of storage holds about 230 songs.
+- **45 seconds** from request to file.
+- Charged as one song (8¢). How it *sounds* is for Leland and Diane.
+- The first five real attempts failed with Google's 429 "limit: 0 … on Free Tier": the key was
+  in a project without billing. A new key under the billed CreativeStudio project fixed it.

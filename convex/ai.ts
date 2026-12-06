@@ -12,6 +12,7 @@ import {
 } from "./lib/prompts";
 import { findAudio, fromBase64, testTone } from "./lib/audio";
 import { fail, testMode } from "./session";
+import { explainSingerError } from "./lib/errors";
 
 const LYRICS_MODEL = "claude-sonnet-5-5"; // round 3, decision 5
 const LYRIA_MODEL = "lyria-3.5";
@@ -77,7 +78,9 @@ export const writeLyrics = internalAction({
       const { title, lyrics } = parseLyrics(text);
       await ctx.runMutation(internal.songs.lyricsDone, { songId, title, lyrics });
     } catch (e) {
-      console.error("writeLyrics failed", e);
+      const detail = e instanceof Error ? e.message : String(e);
+      console.error("writeLyrics failed", detail);
+      await ctx.runMutation(internal.problems.record, { where: "lyrics", kind: "unknown", detail, songId });
       await ctx.runMutation(internal.spend.release, { id: spendId });
       await ctx.runMutation(internal.songs.lyricsFailed, {
         songId, error: "Something went wrong writing the lyrics. Nothing was charged. Please try again in a minute.",
@@ -102,7 +105,9 @@ export const rewriteLine = internalAction({
     } catch (e) {
       await ctx.runMutation(internal.spend.release, { id: spendId });
       if (e instanceof Error && e.name === "ConvexError") throw e;
-      console.error("rewriteLine failed", e);
+      const detail = e instanceof Error ? e.message : String(e);
+      console.error("rewriteLine failed", detail);
+      await ctx.runMutation(internal.problems.record, { where: "line", kind: "unknown", detail });
       fail("failed", "Something went wrong changing that line. Please try again.");
     }
   },
@@ -133,6 +138,8 @@ export const singTake = internalAction({
       return;
     }
     try {
+      if (testMode() && found.take.lyricsSung.includes("[test: singer free tier]"))
+        throw new Error('Lyria 429: {"error":{"message":"Rate limit exceeded for model lyria-3-pro (limit: 0 requests per day on Free Tier)."}}');
       const { bytes, mime } = testMode()
         ? { bytes: testTone(3), mime: "audio/wav" }
         : await askLyria(songPrompt(found.answers, found.take.lyricsSung));
@@ -140,12 +147,15 @@ export const singTake = internalAction({
       await ctx.runMutation(internal.spend.settle, { id: spendId, actual: LYRIA_PER_SONG });
       await ctx.runMutation(internal.takes.done, { takeId, storageId, mime });
     } catch (e) {
-      console.error("singTake failed", e);
+      const detail = e instanceof Error ? e.message : String(e);
+      console.error("singTake failed", detail);
+      const why = explainSingerError(detail);
       // Google bills only songs it returns, so a failure is not counted.
       await ctx.runMutation(internal.spend.release, { id: spendId });
-      await ctx.runMutation(internal.takes.failed, {
-        takeId, error: "The singer couldn't make this one. Nothing was charged. Please try again in a few minutes.",
+      await ctx.runMutation(internal.problems.record, {
+        where: "sing", kind: why.kind, detail, songId: found.take.songId, takeId,
       });
+      await ctx.runMutation(internal.takes.failed, { takeId, error: why.message });
     }
   },
 });

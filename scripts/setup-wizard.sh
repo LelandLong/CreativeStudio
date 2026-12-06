@@ -222,7 +222,7 @@ say "Google makes the singing. Lyria only works on a paid Google account (about 
 open_url "https://aistudio.google.com/apikey"
 step "Sign in with the Google account you want billed."
 step "Click 'Create API key'. If asked, pick or create a project for it."
-step "If that project shows 'Free' or 'Set up billing', click it and add a card. Lyria refuses free-tier keys."
+step "Check the key's Project column: that project must have billing ON (Default Gemini Project usually does NOT). Lyria refuses free-tier keys."
 step "Copy the key (it starts with AIza)."
 ask_secret GEMINI_API_KEY "Paste the Google key:"
 [[ "$GEMINI_API_KEY" == AIza* ]] || warn "That doesn't start with AIza. If it's wrong, re-run this wizard later."

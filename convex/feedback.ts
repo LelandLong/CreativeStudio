@@ -1,5 +1,6 @@
 // Diane's feedback cards and singer wishes (round 4, decisions 3-4).
-// Claude sessions read them with:  npx convex run --prod feedback:all
+// Claude sessions read them, with notes and the failure record, using:
+//   npx convex run --prod feedback:all
 import { v } from "convex/values";
 import { internalQuery, mutation, query } from "./_generated/server";
 import { fail, requireUser } from "./session";
@@ -48,6 +49,17 @@ export const wish = mutation({
   },
 });
 
+/** "Send Leland a note": from the home page, or under a version that failed. */
+export const note = mutation({
+  args: { token: v.string(), text: v.string(), songId: v.optional(v.id("songs")), takeId: v.optional(v.id("takes")) },
+  handler: async (ctx, a) => {
+    const userId = await requireUser(ctx, a.token);
+    const body = text(a.text, 2000);
+    if (!body) fail("empty", "Please write a few words first.");
+    await ctx.db.insert("notes", { userId, text: body, songId: a.songId, takeId: a.takeId, createdAt: Date.now() });
+  },
+});
+
 export const myWishes = query({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
@@ -75,6 +87,12 @@ export const all = internalQuery({
     const wishes = (await ctx.db.query("wishes").order("desc").collect()).map((w) => ({
       when: new Date(w.createdAt).toISOString(), service: w.service, note: w.note,
     }));
-    return { feedback: out, wishes };
+    const notes = (await ctx.db.query("notes").order("desc").collect()).map((n) => ({
+      when: new Date(n.createdAt).toISOString(), text: n.text, songId: n.songId, takeId: n.takeId,
+    }));
+    const problems = (await ctx.db.query("problems").order("desc").take(50)).map((p) => ({
+      when: new Date(p.createdAt).toISOString(), where: p.where, kind: p.kind, detail: p.detail, songId: p.songId,
+    }));
+    return { notesToLeland: notes, problems, feedback: out, wishes };
   },
 });

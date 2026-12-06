@@ -84,6 +84,25 @@ export default defineSchema({
     createdAt: v.number(),
   }),
 
+  // Every failure, kept on our side (Convex's own log keeps only recent history). Issue 3.
+  problems: defineTable({
+    where: v.string(),
+    kind: v.string(),
+    detail: v.string(),
+    songId: v.optional(v.id("songs")),
+    takeId: v.optional(v.id("takes")),
+    createdAt: v.number(),
+  }),
+
+  // "Send Leland a note", from the home page or a failed version. Issue 3.
+  notes: defineTable({
+    userId: v.id("users"),
+    text: v.string(),
+    songId: v.optional(v.id("songs")),
+    takeId: v.optional(v.id("takes")),
+    createdAt: v.number(),
+  }),
+
   // Every paid step, reserved before it runs and settled after (round 2, decisions 3-4).
   spend: defineTable({
     month: v.string(),

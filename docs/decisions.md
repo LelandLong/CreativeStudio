@@ -41,3 +41,18 @@ Research behind these answers: `yourmelody-ai.md`, `yourmelody-org.md`, `music-s
    change if the chosen service returns two versions for one price.
 10. **Test songs: Google Lyria 3.5 only, to start.** If Diane is unhappy, try alternatives
     (ElevenLabs next). Replaces the two-service test in round 1's decision 7.
+
+## Round 3 (2026-12-05)
+1. **Page on GitHub Pages; the repo goes public.** Nobody can use the site without the passphrase
+   (round 2, decision 2); keys stay on Convex, so nothing usable is in the repo.
+2. **Diane makes the test songs herself**, starting now. The app explains to her what we are
+   doing and why. She is part of the project from the start, not shown it once it is finished.
+3. **Build the beginning of the app now, before any test songs.** The test is part of the app's
+   own process, and Diane runs it. She gets hand-holding so she knows she is helping decide the
+   end result. The app says plainly that it is not finished, just beginning.
+4. **Song length and the choice of service are asked of Diane in the app.** Her feedback drives
+   code and vendor changes. The app gives her the pros, cons and price comparisons to help her
+   decide.
+5. **Lyrics: Claude Sonnet 5.5.** Cost per draft is measured, then written down.
+6. **No sharing for now.** MP3 download only; no gift page.
+7. **The app is called CreativeStudio.**

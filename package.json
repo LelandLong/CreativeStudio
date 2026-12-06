@@ -1,0 +1,20 @@
+{
+  "name": "creativestudio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p convex",
+    "serve": "npx --yes http-server site -p 8090 -c-1 -s"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "convex": "^1.51.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "playwright": "^1.65.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

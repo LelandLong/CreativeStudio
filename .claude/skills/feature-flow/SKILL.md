@@ -23,6 +23,9 @@ skill. This file points at them and does not restate them.
 go straight to `main`. One working copy; a worktree for a parallel session.
 
 ## 3. Work in the project's idiom
+- **Start by reading Diane's feedback:** `npx convex run --prod feedback:all` (cards, lengths,
+  singer wishes, notes to Leland). Her answers drive code and vendor changes (round 3,
+  decision 4); turn them into proposals for Leland, not changes made on your own.
 - Read `docs/decisions.md` before proposing anything: a settled decision is not reopened without
   Leland.
 - The three facts in CLAUDE.md ("Facts to keep straight") shape every design: Claude writes words
@@ -39,7 +42,9 @@ go straight to `main`. One working copy; a worktree for a parallel session.
    - **A song:** the file exists, is an MP3 that opens, has the expected length, and its vocals
      sing the supplied lyrics. Claude cannot hear. Length and format can be measured; how it
      *sounds* can only be judged by Leland or Diane. Say so in the handoff.
-   - **A page:** drive it in a real browser at phone size, screenshot it, and look.
+   - **A page:** run `scripts/e2e.mjs` against the TEST deployment (phone size, stand-in
+     services), then open the screenshots and look. It once passed every step while the page
+     printed "null" and "[object HTMLDivElement]"; only the screenshot showed it.
    - **A cost:** read the charge from the service's own usage page or response, not from the price
      list.
    - **The cap:** prove it refuses. Set it low, try to go past it, watch the request be turned down.

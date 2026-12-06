@@ -34,3 +34,17 @@ Public pages only. Answers the open point in decision 3.
 - **Plan credits can be spent by a program** only through Higgsfield's MCP connector and CLI, and
   those list no song generation either.
 - **Scripting the consumer web app is against its terms** (`https://higgsfield.ai/terms`, 5.2).
+
+## Lyria 3.5 re-checked (2026-12-05)
+From `https://aistudio.google.com/docs/music-generation` and `/docs/pricing` (the old
+ai.google.dev addresses redirect there).
+- Model `lyria-3.5`. **$0.08 per song, paid tier only** (no free tier), so the Gemini key needs
+  billing turned on. Paid-tier prompts are not used to train Google's products.
+- Lyrics go in the prompt with `[Verse]`, `[Chorus]`, `[Bridge]` tags. The docs don't promise it
+  sings them word for word.
+- **Length is the risk:** the docs say songs "last a couple of minutes", and a prompt like
+  "create a 2-minute song" influences it. No maximum is stated. Decision 4 wants 2 to 4 minutes,
+  so the test songs must measure it.
+- MP3 by default (WAV possible), 44.1 kHz stereo, returned in the same call as base64. Every song
+  carries a SynthID watermark. Artist-voice and copyrighted-lyric prompts are blocked.
+- The response reports no cost, so the app counts its own successful calls.

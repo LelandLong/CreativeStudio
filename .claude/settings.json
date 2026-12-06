@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/crossfeed/crossfeed-sync.sh\" CRS",
+            "statusMessage": "Pulling crossfeed channel..."
+          },
+          {
+            "type": "command",
+            "command": "bash \"$HOME/crossfeed/set-status.sh\" CRS WORKING \"(turn in progress)\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "G=\"$HOME/crossfeed/crossfeed-guard-log.mjs\"; [ -f \"$G\" ] || exit 0; exec node \"$G\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/crossfeed/check-unread.sh\" CRS",
+            "statusMessage": "Checking crossfeed + status..."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -56,3 +56,22 @@ Research behind these answers: `yourmelody-ai.md`, `yourmelody-org.md`, `music-s
 5. **Lyrics: Claude Sonnet 5.5.** Cost per draft is measured, then written down.
 6. **No sharing for now.** MP3 download only; no gift page.
 7. **The app is called CreativeStudio.**
+
+## Round 4 (2026-12-05) — design settled, first build approved
+1. **Repo goes public as it is.** Future commits use GitHub's noreply address; the email on
+   earlier commits stays (rewriting history was not asked for).
+2. **The first version has seven pieces:** passphrase screen; a plain-words welcome page (what
+   this is, that it's just beginning, that Diane decides how it turns out); the five question
+   steps and the lyrics step; "Sing" with Lyria, play and download; a feedback card after every
+   song (stars, too short / about right / too long, liked, would change); a "Choosing the singer"
+   page (Lyria, ElevenLabs, MiniMax: pros, cons, price, "I'd like to try this one"); her library
+   and the month's running total. Polish waits for her first feedback.
+3. **Her feedback is saved in Convex**, read by every Claude session at the start of work, and
+   turned into changes Leland approves. The feedback card has a "Note to Leland" box. No emails.
+4. **"I'd like to try this one" records her wish**; Leland switches a service on only if she asks.
+   No paying for ElevenLabs in advance.
+5. **Leland gets one look first**, then hands the passphrase to Diane. After that she runs it.
+6. **Keys by wizard:** Gemini (billing on, $5 Google limit), Anthropic, and her passphrase, each
+   typed by Leland straight into Convex.
+
+Leland confirmed the design with "yes to all" on 2026-12-05. Building starts.

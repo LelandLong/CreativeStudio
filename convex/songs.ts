@@ -98,6 +98,20 @@ export const redraft = mutation({
   },
 });
 
+/** "Change my answers": save the new answers and have the writer start again from them.
+ *  Sung versions are separate records and stay exactly as they were. */
+export const changeAnswers = mutation({
+  args: { token: v.string(), songId: v.id("songs"), answers: answersValidator },
+  handler: async (ctx, { token, songId, answers }) => {
+    const userId = await requireUser(ctx, token);
+    const song = await ownSong(ctx, userId, songId);
+    if (song.status === "writing") fail("busy", "The writer is already working on this song. Give it a minute.");
+    const spendId = await reserve(ctx, userId, "lyrics", LYRICS_ESTIMATE);
+    await ctx.db.patch(songId, { answers: clean(answers), status: "writing", error: undefined, updatedAt: Date.now() });
+    await ctx.scheduler.runAfter(0, internal.ai.writeLyrics, { songId, spendId });
+  },
+});
+
 /** Her own edits, by hand. */
 export const saveLyrics = mutation({
   args: { token: v.string(), songId: v.id("songs"), title: v.string(), lyrics: v.string() },
@@ -107,6 +121,7 @@ export const saveLyrics = mutation({
     await ctx.db.patch(songId, {
       title: title.trim().slice(0, 80) || "Untitled song",
       lyrics: lyrics.replace(/\r\n/g, "\n").slice(0, 6000),
+      editedByHand: true,
       updatedAt: Date.now(),
     });
   },
@@ -202,7 +217,7 @@ export const lyricsDone = internalMutation({
   handler: async (ctx, { songId, title, lyrics }) => {
     const song = await ctx.db.get(songId);
     if (!song) return;
-    await ctx.db.patch(songId, { title, lyrics, status: "ready", drafts: song.drafts + 1, updatedAt: Date.now() });
+    await ctx.db.patch(songId, { title, lyrics, status: "ready", drafts: song.drafts + 1, editedByHand: false, updatedAt: Date.now() });
   },
 });
 

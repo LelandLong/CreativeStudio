@@ -236,11 +236,32 @@ function blankAnswers() {
     feel: "", genre: "", voice: "", step: 1, soundFor: "",
   };
 }
-function loadDraft() {
-  try { return { ...blankAnswers(), ...JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") }; }
-  catch { return blankAnswers(); }
+// A new song keeps its half-done answers under DRAFT_KEY. Changing a song's answers keeps
+// them under that song's own key, starting from what she answered before.
+const editKey = (songId) => `cs_edit_${songId}`;
+function fromSaved(a) {
+  const nicks = [...(a.nicknames || []), "", "", ""].slice(0, 3);
+  return {
+    ...blankAnswers(), ...a, sayItLike: a.sayItLike || "", nicknames: nicks, age: a.age || "", years: a.years || "",
+    details: { ...a.details }, leaveOut: a.leaveOut || "", signOff: a.signOff || "", traits: [...a.traits],
+    soundFor: `${a.recipient}|${a.occasion}`, step: 1,
+    showAllOccasions: !(choices.firstOccasions[a.recipient] || []).includes(a.occasion),
+  };
 }
-function saveDraft(d) { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }
+function loadDraft(key = DRAFT_KEY, seed = blankAnswers) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved ? { ...blankAnswers(), ...JSON.parse(saved) } : seed();
+  } catch { return seed(); }
+}
+function toAnswers(d) {
+  return {
+    recipient: d.recipient, occasion: d.occasion, name: d.name, sayItLike: d.sayItLike || undefined,
+    pronouns: d.pronouns, nicknames: d.nicknames.filter((n) => n.trim()), age: d.age || undefined,
+    years: d.years || undefined, traits: d.traits, details: Object.fromEntries(Object.entries(d.details).filter(([, v]) => v && v.trim())),
+    leaveOut: d.leaveOut || undefined, signOff: d.signOff || undefined, feel: d.feel, genre: d.genre, voice: d.voice,
+  };
+}
 
 function chipGroup(options, isOn, onTap, labelOf = (o) => o) {
   return h("div", { class: "chips" }, options.map((o) => h("button", {
@@ -248,16 +269,21 @@ function chipGroup(options, isOn, onTap, labelOf = (o) => o) {
   }, labelOf(o))));
 }
 
-async function screenNew() {
+// edit = { songId, song } when she is changing the answers of a song she already has.
+async function screenNew(edit) {
   await refreshBudget();
   if (!choices) choices = await call("query", "songs:choices", {});
-  const d = loadDraft();
+  const key = edit ? editKey(edit.songId) : DRAFT_KEY;
+  const d = loadDraft(key, edit ? () => fromSaved(edit.song.answers) : blankAnswers);
+  const saveDraft = (x) => { try { localStorage.setItem(key, JSON.stringify(x)); } catch {} };
   const STEPS = 5;
-  const rerender = () => { saveDraft(d); screenNew(); };
-  const header = (title) => [h("h1", {}, title), h("div", { class: "steps" }, `Step ${d.step} of ${STEPS}`)];
+  const rerender = () => { saveDraft(d); screenNew(edit); };
+  const header = (title) => [
+    edit ? h("div", { class: "eyebrow" }, `Change my answers · ${edit.song.title || "Your song"}`) : null,
+    h("h1", {}, title), h("div", { class: "steps" }, `Step ${d.step} of ${STEPS}`)];
   const err = h("div");
   const nav = (canGo, nextLabel = "Next") => h("div", { class: "navrow" },
-    d.step > 1 ? h("button", { onclick: () => { d.step--; rerender(); } }, "Back") : h("a", { class: "btn", href: "#home" }, "Cancel"),
+    d.step > 1 ? h("button", { onclick: () => { d.step--; rerender(); } }, "Back") : h("a", { class: "btn", href: edit ? `#song/${edit.songId}` : "#home" }, "Cancel"),
     h("button", { class: "primary", onclick: () => {
       const problem = canGo();
       if (problem) { err.replaceChildren(errorBox(problem)); return; }
@@ -367,27 +393,28 @@ async function screenNew() {
   const rowEdit = (title, value, step) => h("div", { class: "card" },
     h("div", { class: "small muted" }, title), h("div", {}, value || "—"),
     h("button", { class: "link small", onclick: () => { d.step = step; rerender(); } }, "Change"));
-  const write = h("button", { class: "block primary" }, "Write my lyrics");
+  const write = h("button", { class: "block primary" }, edit ? "Write new words" : "Write my lyrics");
+  const start = async () => {
+    if (edit) await m("songs:changeAnswers", { songId: edit.songId, answers: toAnswers(d) });
+    const songId = edit ? edit.songId : await m("songs:create", { answers: toAnswers(d) });
+    localStorage.removeItem(key);
+    location.hash = `#song/${songId}`;
+  };
   write.addEventListener("click", async () => {
     err.replaceChildren();
-    busy(write, "Starting…");
-    try {
-      const answers = {
-        recipient: d.recipient, occasion: d.occasion, name: d.name, sayItLike: d.sayItLike || undefined,
-        pronouns: d.pronouns, nicknames: d.nicknames.filter((n) => n.trim()), age: d.age || undefined,
-        years: d.years || undefined, traits: d.traits, details: Object.fromEntries(Object.entries(d.details).filter(([, v]) => v && v.trim())),
-        leaveOut: d.leaveOut || undefined, signOff: d.signOff || undefined, feel: d.feel, genre: d.genre, voice: d.voice,
-      };
-      const songId = await m("songs:create", { answers });
-      localStorage.removeItem(DRAFT_KEY);
-      location.hash = `#song/${songId}`;
-    } catch (e) {
-      unbusy(write);
-      err.replaceChildren(errorBox(e.message));
+    // Words she changed herself would be lost, so say so first. Songs from before the
+    // marker existed (editedByHand missing) get the warning too, to be safe.
+    if (edit && edit.song.editedByHand !== false) {
+      return confirmSheet("Replace the words you changed?",
+        "You've changed some of the words yourself. Writing new words from these answers will replace them, and your changes will be lost. The versions already sung are kept.",
+        "Yes, write new words", start);
     }
+    busy(write, "Starting…");
+    try { await start(); } catch (e) { unbusy(write); err.replaceChildren(errorBox(e.message)); }
   });
-  return show(...header(`Here's what we heard about ${nameOr()}`),
-    p("Nothing is sung yet. You'll read all the words first and can change anything.", "muted"),
+  return show(...header(edit ? "Check your new answers" : `Here's what we heard about ${nameOr()}`),
+    p(edit ? "The writer will write new words from these answers. Every version already sung stays on the song."
+      : "Nothing is sung yet. You'll read all the words first and can change anything.", "muted"),
     rowEdit("For", `${label} · ${d.occasion}`, 1),
     rowEdit("Name", [d.name, d.nicknames.filter((n) => n.trim()).join(", ")].filter(Boolean).join(" · "), 2),
     rowEdit("What makes them them", [...d.traits, ...filled.map((x) => `${x.label}: ${d.details[x.id].trim()}`)].join(" · "), 3),
@@ -398,6 +425,16 @@ async function screenNew() {
 }
 
 // ----- one song: lyrics, singing, versions, feedback -----
+
+async function screenChangeAnswers(id) {
+  let song;
+  try { song = await q("songs:get", { songId: id }); }
+  catch (e) { return show(errorBox(e.message), h("a", { class: "btn block", href: "#songs" }, "My songs")); }
+  if (song.status === "writing")
+    return show(h("h1", {}, "The writer is busy"), p("New words for this song are being written right now. Give it a minute, then try again."),
+      h("a", { class: "btn block", href: `#song/${id}` }, "Back to the song"));
+  return screenNew({ songId: id, song });
+}
 
 async function screenSong(id) {
   const s = await refreshBudget();
@@ -487,6 +524,9 @@ async function screenSong(id) {
     catch (e) { unbusy(sing); err.replaceChildren(errorBox(e.message)); }
   });
 
+  const changeAnswers = h("a", { class: "btn block", href: `#song/${id}/answers`,
+    onclick: () => { try { localStorage.removeItem(editKey(id)); } catch {} } }, "Change my answers");
+
   const redraft = h("button", { class: "block" }, "Write a whole new draft");
   redraft.addEventListener("click", () => confirmSheet("Write a new draft?",
     "The writer will start again from your answers. These words will be replaced (any versions already sung are kept).",
@@ -508,6 +548,7 @@ async function screenSong(id) {
     song.takes.map((t, i) => takeView(t, song.takes.length - i, id, song.title)),
     h("h2", {}, "The words"),
     lyricsView,
+    changeAnswers,
     h("button", { class: "block", onclick: editAll }, "Edit all the words myself"),
     redraft,
     h("p", { class: "center" }, del),
@@ -604,7 +645,7 @@ function feedbackCard(t, songId) {
           liked: state.liked, change: state.change, note: state.note });
         t.hasFeedback = true;
         card.replaceChildren(p("Thank you. That's exactly what shapes what we do next.", "ok"),
-          h("button", { class: "link small", onclick: () => { card.replaceChildren(); draw(); } }, "Change my answers"));
+          h("button", { class: "link small", onclick: () => { card.replaceChildren(); draw(); } }, "Change my feedback"));
       } catch (e) { unbusy(send); msg.replaceChildren(errorBox(e.message)); }
     } }, "Send my thoughts");
     card.replaceChildren(
@@ -624,7 +665,7 @@ function feedbackCard(t, songId) {
         const fb = await q("feedback:forTake", { takeId: t._id }).catch(() => null);
         if (fb) Object.assign(state, { stars: fb.stars || 0, length: fb.length || "", liked: fb.liked || "", change: fb.change || "", note: fb.note || "" });
         draw();
-      } }, "Change my answers"));
+      } }, "Change my feedback"));
   } else draw();
   return card;
 }
@@ -702,6 +743,8 @@ async function route() {
     if (hash === "#new") return await screenNew();
     if (hash === "#songs") return await screenSongs();
     if (hash === "#singers") return await screenSingers();
+    const editing = hash.match(/^#song\/([^/]+)\/answers$/);
+    if (editing) return await screenChangeAnswers(editing[1]);
     if (hash.startsWith("#song/")) return await screenSong(hash.slice(6));
     return await screenHome();
   } catch (e) {

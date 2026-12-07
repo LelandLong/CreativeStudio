@@ -114,6 +114,56 @@ await tap("Send my thoughts");
 await page.getByText("Thank you. That's exactly what shapes").waitFor();
 await shot("feedback-sent");
 
+// Change my answers: her earlier answers come back filled in, new words are written from
+// the changed ones, and the version already sung stays on the song.
+const songUrl = page.url();
+await page.getByRole("link", { name: "Change my answers" }).click();
+await page.getByText(/^Change my answers · A Song for Rosa/).waitFor();
+await page.getByRole("heading", { name: "Who is this song for?" }).waitFor();
+for (const chip of ["A friend", "Birthday"])
+  if ((await page.getByRole("button", { name: chip, exact: true }).getAttribute("aria-pressed")) !== "true")
+    throw new Error(`step 1 lost her answer: ${chip}`);
+await tap("Next");
+const nameBox = page.getByLabel("Their name");
+if ((await nameBox.inputValue()) !== "Rosa") throw new Error(`name not filled in: ${await nameBox.inputValue()}`);
+await shot("change-answers-filled");
+await nameBox.fill("Rosie");
+await tap("Next");
+await page.getByRole("heading", { name: /What makes Rosie so special/ }).waitFor();
+if ((await page.getByLabel(/A word from the heart/).inputValue()) !== "You never once let me down")
+  throw new Error("step 3 lost her detail");
+await tap("Next");
+await page.getByRole("heading", { name: /The sound of Rosie's song/ }).waitFor();
+await tap("Next");
+await page.getByRole("heading", { name: "Check your new answers" }).waitFor();
+await tap("Write new words");
+// She changed a line earlier, so she is warned before her words are replaced.
+await page.getByRole("heading", { name: "Replace the words you changed?" }).waitFor();
+await shot("change-answers-warning");
+await tap("Yes, write new words");
+await page.getByRole("heading", { name: /A Song for Rosie/ }).waitFor({ timeout: 60000 });
+if (page.url() !== songUrl) throw new Error(`landed on a different song: ${page.url()}`);
+if (await page.locator(".lyrics .line", { hasText: "(changed: warmer)" }).count()) throw new Error("old words still shown");
+if ((await page.locator("audio").count()) !== 1 || !(await page.getByRole("heading", { name: "Version 1" }).count()))
+  throw new Error("the version sung before is gone");
+await shot("new-words-old-take");
+
+// A new take is made from the new words, and the old one is still there.
+await tap("Sing it again");
+await page.getByRole("heading", { name: "Version 2" }).waitFor({ timeout: 90000 });
+await page.locator("audio").nth(1).waitFor({ state: "attached", timeout: 90000 });
+if ((await page.locator("audio").count()) !== 2) throw new Error("expected both versions");
+
+// Untouched words: no warning, straight to writing.
+await page.getByRole("link", { name: "Change my answers" }).click();
+await page.getByRole("heading", { name: "Who is this song for?" }).waitFor();
+for (let i = 0; i < 4; i++) await tap("Next");
+await page.getByRole("heading", { name: "Check your new answers" }).waitFor();
+await tap("Write new words");
+await page.getByRole("heading", { name: /A Song for Rosie/ }).waitFor({ timeout: 60000 });
+if (await page.getByRole("heading", { name: "Replace the words you changed?" }).count()) throw new Error("warned with no hand edits");
+await shot("changed-answers-done");
+
 // Choosing the singer.
 await page.goto(`${SITE}/#singers`);
 await page.getByRole("heading", { name: "Choosing the singer" }).waitFor();

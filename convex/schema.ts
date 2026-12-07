@@ -43,6 +43,9 @@ export default defineSchema({
     status: v.union(v.literal("writing"), v.literal("ready"), v.literal("failed")),
     error: v.optional(v.string()),
     drafts: v.number(),
+    // True once she changes the words herself (a line or all of them) after the writer's
+    // last draft. Missing on songs from before 2026-12-07: treat as "may have been edited".
+    editedByHand: v.optional(v.boolean()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_user", ["userId"]),

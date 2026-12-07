@@ -505,7 +505,7 @@ async function screenSong(id) {
     sing,
     singing ? p("The singer is working. It usually takes a minute or two. You can leave this page.", "center muted small") : null,
     song.takes.length ? h("h2", {}, "Sung versions") : null,
-    song.takes.map((t, i) => takeView(t, song.takes.length - i, id)),
+    song.takes.map((t, i) => takeView(t, song.takes.length - i, id, song.title)),
     h("h2", {}, "The words"),
     lyricsView,
     h("button", { class: "block", onclick: editAll }, "Edit all the words myself"),
@@ -514,7 +514,7 @@ async function screenSong(id) {
   );
 }
 
-function takeView(t, n, songId) {
+function takeView(t, n, songId, title) {
   const box = h("div", { class: "take" }, h("h3", {}, `Version ${n}`));
   if (t.status === "singing") {
     box.append(h("div", { class: "spinner" }), p("Being sung now…", "center muted"));
@@ -546,8 +546,43 @@ function takeView(t, n, songId) {
     } catch { window.open(t.url, "_blank"); }
     unbusy(dl);
   });
-  box.append(audio, length, dl, feedbackCard(t, songId));
+  const share = shareButton(t, n, ext, title);
+  box.append(audio, length, ...(share ? [share] : []), dl, feedbackCard(t, songId));
   return box;
+}
+
+// Share sends a copy of the song file through the phone's own share menu. Never a link.
+// Shown only where the browser can share files; elsewhere Download is the way.
+function canShareFiles() {
+  try {
+    return !!(navigator.share && navigator.canShare &&
+      navigator.canShare({ files: [new File([""], "test.mp3", { type: "audio/mpeg" })] }));
+  } catch { return false; }
+}
+function shareButton(t, n, ext, title) {
+  if (!canShareFiles()) return null;
+  const btn = h("button", { class: "block primary" }, "Share");
+  const name = `${(title || `CreativeStudio song ${n}`).replace(/[\\/:*?"<>|]/g, "")}.${ext}`;
+  let file = null;
+  btn.addEventListener("click", async () => {
+    try {
+      if (!file) {
+        // iPhones only open the share menu right after a tap, and fetching the song can take
+        // longer than that. If it does, the file is kept and one more tap shares it.
+        busy(btn, "Getting it ready…");
+        const blob = await (await fetch(t.url)).blob();
+        file = new File([blob], name, { type: blob.type || (ext === "wav" ? "audio/wav" : "audio/mpeg") });
+        unbusy(btn);
+      }
+      await navigator.share({ files: [file], title: title || "A song for you" });
+    } catch (e) {
+      unbusy(btn);
+      if (e && e.name === "AbortError") return; // she closed the menu
+      if (e && e.name === "NotAllowedError" && file) { btn.textContent = "Tap again to share"; return; }
+      btn.textContent = "Couldn't share. Try Download below";
+    }
+  });
+  return btn;
 }
 
 function feedbackCard(t, songId) {

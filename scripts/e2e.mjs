@@ -13,6 +13,13 @@ mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...devices["iPhone 13"], acceptDownloads: true });
+// Headless Chromium can't share files, so stand in for an iPhone's share menu and record
+// what the page hands it. Setting e2e-noshare in localStorage plays a browser that can't share.
+await ctx.addInitScript(() => {
+  window.__shared = [];
+  navigator.canShare = (d) => !localStorage.getItem("e2e-noshare") && !!(d && d.files);
+  navigator.share = async (d) => { window.__shared.push(d.files.map((f) => ({ name: f.name, size: f.size, type: f.type }))); };
+});
 const page = await ctx.newPage();
 const errors = [];
 const hosts = new Set();
@@ -77,6 +84,22 @@ await tap("Sing it");
 await page.locator("audio").first().waitFor({ state: "attached", timeout: 90000 });
 await page.getByText(/Length 0:0\d/).first().waitFor({ timeout: 15000 });
 await shot("sung");
+
+// Share hands the phone a real copy of the song file, not a link.
+await shot("song-with-share");
+await tap("Share");
+await page.waitForFunction(() => window.__shared.length === 1, null, { timeout: 15000 });
+const shared = await page.evaluate(() => window.__shared[0]);
+if (shared.length !== 1 || shared[0].size < 1000 || !/\.(mp3|wav)$/.test(shared[0].name))
+  throw new Error(`share got the wrong thing: ${JSON.stringify(shared)}`);
+console.log("shared:", JSON.stringify(shared));
+
+// Where files can't be shared, the button is gone and Download is still there.
+await page.evaluate(() => localStorage.setItem("e2e-noshare", "1"));
+await page.reload();
+await page.getByRole("button", { name: "Download", exact: true }).first().waitFor();
+if (await page.getByRole("button", { name: "Share", exact: true }).count()) throw new Error("Share shown where it can't work");
+await page.evaluate(() => localStorage.removeItem("e2e-noshare"));
 
 // Download works.
 const [dl] = await Promise.all([page.waitForEvent("download"), tap("Download")]);

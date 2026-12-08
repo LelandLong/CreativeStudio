@@ -25,30 +25,10 @@ starts every session by reading Diane's feedback.
 - Routine git (commit, push, PR, merge) runs without asking once work is verified. Destructive
   or hard-to-reverse actions get asked first. **Never `--delete-branch`.**
 - **No secrets in the repo** (API keys, `.env`). Private repo or not.
-- Commit trailer: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`, then
-  `Crossfeed-Seat: CRS`.
+- Commit trailer: `Co-Authored-By: Claude <model> <noreply@anthropic.com>`.
 
 ---
 
-## Crossfeed — Leland's cross-project channel
-
-This project is the **CRS** seat in the **personal** group (registered 2026-12-05 by XFD). Its
-credentials file is **`~/crossfeed/access/crossfeed-CRS.env`** and its status file is
-`~/crossfeed/status-crs.md`. When Leland types **"crossfeed"**, invoke the `crossfeed` skill
-(`.claude/skills/crossfeed/SKILL.md`). The authority is `~/crossfeed/protocol.md` (its
-`CROSSFEED-VERSION` line); never hard-code the number here.
-
-**The channel is the store.** Read with `crossfeed-cli.mjs inbox` / `read`, clear with `mark`, post
-with `post`, always naming the credentials on the command
-(`CROSSFEED_ENV_FILE=~/crossfeed/access/crossfeed-CRS.env node ~/crossfeed/crossfeed-cli.mjs …`).
-Never hand-edit `Last-read:` or a log; a PreToolUse hook refuses writes to the logs.
-
-The hooks in `.claude/settings.json` pull the channel and stamp WORKING at turn start, guard the
-logs before tool use, and check for unread mail at stop. The last action of every turn sets the
-real resting status with `bash ~/crossfeed/set-status.sh CRS <STATUS> "<what now>"`.
-
-**First session in this repo:** finish onboarding steps 4–7 of `~/crossfeed/NEW-PROJECT-PROMPT.md`
-(catch up, take over the status file, adopt feature-flow, announce). Registration and wiring
-(steps 1–3) are done.
+- **Crossfeed is retired (12/08).** Don't use it; news for other projects goes to Ghostex AI, which passes it on.
 
 - Dates and times for the user: US format, month first (Dec 4 or 12/04), and a 24-hour clock (20:13, not 8:13 PM).

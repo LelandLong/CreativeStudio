@@ -1,0 +1,1 @@
+- Dates and times for the user: US format, month first (Dec 4 or 12/04), and a 24-hour clock (20:13, not 8:13 PM).

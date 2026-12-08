@@ -50,3 +50,5 @@ real resting status with `bash ~/crossfeed/set-status.sh CRS <STATUS> "<what now
 **First session in this repo:** finish onboarding steps 4–7 of `~/crossfeed/NEW-PROJECT-PROMPT.md`
 (catch up, take over the status file, adopt feature-flow, announce). Registration and wiring
 (steps 1–3) are done.
+
+- Dates and times for the user: US format, month first (Dec 4 or 12/04), and a 24-hour clock (20:13, not 8:13 PM).
